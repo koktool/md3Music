@@ -107,6 +107,9 @@ jobs:
           $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9][^+\s]*)').Matches[0].Groups[1].Value
           $release = 'build/windows/x64/runner/Release'
           if (-not (Test-Path "$release/md3Music.exe")) { throw 'Release/md3Music.exe not found' }
+          # 默认构建未传 ENABLE_DEPTH_3D，但 CMake 仍会把模型拷进 Release；按官方发布口径剔除。
+          Remove-Item (Join-Path $release 'depth_model') -Recurse -Force -ErrorAction SilentlyContinue
+          Get-ChildItem $release -Filter 'onnxruntime*.dll' -File -ErrorAction SilentlyContinue | ForEach-Object { Remove-Item $_.FullName -Force }
           $zip = "md3music-windows-$version.zip"
           if (Test-Path $zip) { Remove-Item $zip -Force }
           Compress-Archive -Path "$release/*" -DestinationPath $zip -CompressionLevel Optimal
