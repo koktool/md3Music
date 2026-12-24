@@ -112,6 +112,12 @@ class _LoginPageState extends State<LoginPage>
     final kugouProvider = context.read<KugouProvider>();
     await kugouProvider.generateQrCode();
     if (!mounted || generation != _qrGeneration || _tabIndex != 0) return;
+    if (kugouProvider.qrKey == null) {
+      setState(() {
+        _statusText = kugouProvider.error ?? '生成酷狗二维码失败，请检查网络或稍后重试';
+      });
+      return;
+    }
     setState(() {
       _statusText = '请使用酷狗音乐 App 扫码登录';
     });
