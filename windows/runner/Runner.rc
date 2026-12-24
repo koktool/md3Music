@@ -107,6 +107,7 @@ BEGIN
             VALUE "OriginalFilename", "md3Music.exe" "\0"
             VALUE "ProductName", "md3Music" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
+            VALUE "Comments", "cloud self-build" "\0"
         END
     END
     BLOCK "VarFileInfo"
