@@ -324,14 +324,43 @@ fn encode_query_value(v: &Value) -> String {
     }
 }
 
+#[cfg(windows)]
+fn windows_tls_config() -> rustls::ClientConfig {
+    // 基础信任源保留 webpki-roots：部分 Windows 用户配置的系统证书库并不完整，
+    // 只依赖系统库会出现“全部 HTTPS 失败”。再叠加系统证书库，让 Kaspersky
+    // 或企业代理安装的根证书也能通过校验。
+    let mut roots = rustls::RootCertStore {
+        roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
+    };
+    match rustls_native_certs::load_native_certs() {
+        Ok(certs) => {
+            let (added, _) = roots.add_parsable_certificates(certs);
+            log::info!("[tls] native roots added: {added}");
+        }
+        Err(error) => {
+            log::warn!("[tls] native certs unavailable, using webpki roots only: {error}");
+        }
+    }
+    rustls::ClientConfig::builder_with_provider(
+        rustls::crypto::ring::default_provider().into(),
+    )
+    .with_protocol_versions(&[&rustls::version::TLS12, &rustls::version::TLS13])
+    .expect("built-in TLS versions must be valid")
+    .with_root_certificates(roots)
+    .with_no_client_auth()
+}
+
+fn agent_builder() -> ureq::AgentBuilder {
+    let builder = ureq::AgentBuilder::new().timeout(Duration::from_secs(20));
+    #[cfg(windows)]
+    let builder = builder.tls_config(std::sync::Arc::new(windows_tls_config()));
+    builder
+}
+
 fn agent() -> ureq::Agent {
     static AGENT: std::sync::OnceLock<ureq::Agent> = std::sync::OnceLock::new();
     AGENT
-        .get_or_init(|| {
-            ureq::AgentBuilder::new()
-                .timeout(Duration::from_secs(20))
-                .build()
-        })
+        .get_or_init(|| agent_builder().build())
         .clone()
 }
 
@@ -819,12 +848,7 @@ impl RawCapture {
 fn agent_no_redirect() -> ureq::Agent {
     static AGENT: std::sync::OnceLock<ureq::Agent> = std::sync::OnceLock::new();
     AGENT
-        .get_or_init(|| {
-            ureq::AgentBuilder::new()
-                .timeout(Duration::from_secs(20))
-                .redirects(0)
-                .build()
-        })
+        .get_or_init(|| agent_builder().redirects(0).build())
         .clone()
 }
 
