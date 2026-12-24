@@ -44,7 +44,8 @@ android_logger = "0.14"
 # 重新签发 HTTPS，webpki-roots 不信任这些证书，会导致登录等接口 UnknownIssuer。
 # 其他平台保持原来的 webpki-roots。
 [target.'cfg(windows)'.dependencies]
-ureq = { version = "2", default-features = false, features = ["tls", "native-certs", "gzip", "json"] }
+ureq = { version = "2", default-features = false, features = ["tls", "gzip", "json"] }
+rustls-native-certs = "0.7"
 
 [target.'cfg(not(windows))'.dependencies]
 ureq = { version = "2", default-features = false, features = ["tls", "gzip", "json"] }
