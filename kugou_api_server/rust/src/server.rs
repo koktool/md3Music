@@ -222,6 +222,7 @@ pub fn start(port: u16, data_dir: String) -> Option<u16> {
     }
     let _ = DATA_DIR.set(data_dir.clone());
     let _ = DeviceConfig::instance().load_cached(&data_dir);
+    log::info!("[server] cloud self-build marker");
 
     let max_attempts: u32 = if port == 0 { 10 } else { 1 };
     let mut attempts: u32 = 0;
