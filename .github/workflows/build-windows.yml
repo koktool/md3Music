@@ -85,12 +85,20 @@ jobs:
           Copy-Item $dlls.FullName build/windows/x64/runner/Release/ -Force
           Write-Host "已随包 $($dlls.Count) 个运行库：$($dlls.Name -join ', ')"
 
-      # 8. 复用本地便携打包逻辑：根启动器 + App/（包含全部运行依赖）
-      #    不带 -With3D：与构建口径一致（发布包不含 3D 封面）。
-      - name: Package portable zip
+      # 8. 直接把 Release 目录内容压到 zip 根：不再生成根目录 C# 启动器。
+      #    启动器会写 HKCU 的 WER LocalDumps 注册表并二次启动子进程，容易被启发式误报。
+      #    产物解压后直接双击 md3Music.exe 运行。
+      - name: Package app-dir zip (no root launcher)
         shell: pwsh
         run: |
-          ./scripts/tasks/windows.ps1 -PackageOnly -NoPause -OutDir .
+          $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9][^+\s]*)').Matches[0].Groups[1].Value
+          $release = 'build/windows/x64/runner/Release'
+          if (-not (Test-Path "$release/md3Music.exe")) { throw 'Release/md3Music.exe not found' }
+          $zip = "md3music-windows-$version.zip"
+          if (Test-Path $zip) { Remove-Item $zip -Force }
+          Compress-Archive -Path "$release/*" -DestinationPath $zip -CompressionLevel Optimal
+          "zip=$zip size=$((Get-Item $zip).Length)"
+          Get-FileHash $zip -Algorithm SHA256 | Format-List
 
       # 9. 上传 artifact（可在 Actions 页下载）
       - name: Upload artifact
