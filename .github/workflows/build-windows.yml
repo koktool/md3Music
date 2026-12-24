@@ -30,11 +30,24 @@ jobs:
         uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
 
       # 3. Flutter（与现有 CI 一致）
-      - name: Set up Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
-        with:
-          channel: stable
-          cache: true
+      # 官方 subosito/flutter-action 的 setup.sh 依赖 unzip；当前 windows-latest 镜像没有，
+      # 会在下载完 SDK 后以 exit 127 失败。这里直接下载固定版本并用系统自带 tar 解压。
+      - name: Set up Flutter (direct download)
+        shell: pwsh
+        run: |
+          $version = '3.50.4'
+          $url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_$version-stable.zip"
+          $zip = Join-Path $env:RUNNER_TEMP "flutter_windows_$version-stable.zip"
+          $root = 'C:\flutter'
+          if (-not (Test-Path "$root\bin\flutter.bat")) {
+            Write-Host "Downloading Flutter $version ..."
+            curl.exe -fL --retry 3 -o $zip $url
+            if ($LASTEXITCODE -ne 0) { throw 'Flutter SDK download failed' }
+            tar.exe -xf $zip -C 'C:\'
+            if ($LASTEXITCODE -ne 0) { throw 'Flutter SDK extract failed' }
+          }
+          "$root\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & "$root\bin\flutter.bat" --version
 
       # 4. 构建 Rust 桌面版 kugou_server.dll
       #    jni 已按 target_os=android 隔离，Windows 构建不引入 JNI 符号
