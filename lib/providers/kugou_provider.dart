@@ -1714,9 +1714,15 @@ class KugouProvider extends ChangeNotifier {
       final qrKey = await _apiClient.getLoginQrKey();
       if (qrKey == null || qrKey.qrcode == null) {
         debugPrint('[LOGIN] getLoginQrKey returned null');
+        _qrKey = null;
+        _qrData = null;
+        _error = '生成酷狗二维码失败，请检查网络或稍后重试';
+        notifyListeners();
         return;
       }
       _qrKey = qrKey;
+      _qrData = null;
+      _error = null;
       notifyListeners();
       final qrData = await _apiClient.createLoginQr(qrKey.qrcode!);
       if (qrData != null) {
@@ -1727,6 +1733,10 @@ class KugouProvider extends ChangeNotifier {
       }
     } catch (e) {
       debugPrint('[LOGIN] generateQrCode error: $e');
+      _qrKey = null;
+      _qrData = null;
+      _error = '生成酷狗二维码失败，请检查网络或稍后重试';
+      notifyListeners();
     }
   }
 
