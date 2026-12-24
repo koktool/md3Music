@@ -56,6 +56,14 @@ jobs:
         working-directory: kugou_api_server/rust
         run: cargo build --release
 
+      - name: Upload updated Cargo.lock
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cargo-lock
+          path: kugou_api_server/rust/Cargo.lock
+          if-no-files-found: error
+          retention-days: 30
+
       # 4.5 发布/CI 产物**不带 3D 封面**（与 ci.yml、main.yml 同口径）。
       #     3D 封面在 Windows 上属可选能力，只在本地开发时用
       #     `scripts\md3.ps1 windows -With3D` 构建：那条路径会传
